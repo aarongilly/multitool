@@ -197,6 +197,10 @@
     flex-wrap: wrap;
   }
 
+  input[type="file"] {
+    display: none;
+  }
+
   button.util {
     font-family: var(--mono);
     font-size: 0.78rem;
@@ -263,7 +267,7 @@
 <body>
 
 <header class="suite-header">
-  <p class="eyebrow"><span>JM Tools</span> <a href="index.html">&larr; All tools</a></p>
+  <p class="eyebrow"><span>Multitool</span> <a href="index.html">&larr; All tools</a></p>
   <h1>Case Transform</h1>
 </header>
 
@@ -276,7 +280,9 @@
     <textarea id="input" placeholder="Paste or type text here…" spellcheck="false"></textarea>
     <div class="toolbar">
       <button class="util" id="btnPaste" type="button">Paste</button>
+      <button class="util" id="btnUploadFile" type="button">Upload text file</button>
       <button class="util" id="btnClearInput" type="button">Clear</button>
+      <input type="file" id="fileInput" accept=".txt,.md,.markdown,.text,.csv,.json,.xml,.html,.htm,.js,.ts,.css,.yaml,.yml,.log,text/plain,text/markdown,text/*">
     </div>
   </section>
 
@@ -292,6 +298,8 @@
     <textarea id="output" placeholder="Result appears here…" spellcheck="false" readonly></textarea>
     <div class="toolbar">
       <button class="util primary" id="btnCopy" type="button">Copy output</button>
+      <button class="util" id="btnSaveTxt" type="button">Save as .txt</button>
+      <button class="util" id="btnSaveMd" type="button">Save as .md</button>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </section>
@@ -363,8 +371,13 @@ const stripEl = document.getElementById('strip');
 const statusEl = document.getElementById('status');
 const inputCountEl = document.getElementById('inputCount');
 const outputCountEl = document.getElementById('outputCount');
+const fileInputEl = /** @type {HTMLInputElement} */ (document.getElementById('fileInput'));
+const btnUploadFile = document.getElementById('btnUploadFile');
+const btnSaveTxt = document.getElementById('btnSaveTxt');
+const btnSaveMd = document.getElementById('btnSaveMd');
 
 let lastAppliedId = /** @type {string | null} */ (null);
+let activeBaseName = 'case-transform-output';
 
 /** @param {string} text @returns {string} */
 function countLabel(text) {
@@ -445,11 +458,83 @@ async function copyText(text) {
   return ok;
 }
 
+/** @param {string} name */
+function sanitizeBaseName(name) {
+  const trimmed = name.trim().replace(/\.[^.]+$/, '');
+  const cleaned = trimmed
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return cleaned || 'case-transform-output';
+}
+
+/** @param {File} file @returns {Promise<string>} */
+function readTextFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('The file could not be read as text.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('The file could not be read.'));
+    reader.readAsText(file);
+  });
+}
+
+/** @param {File} file */
+async function handleTextUpload(file) {
+  const isTextLike = file.type.startsWith('text/') || /\.(md|markdown|txt|text|csv|json|xml|html|htm|js|ts|css|yaml|yml|log)$/i.test(file.name);
+  if (!isTextLike) {
+    setStatus('Please choose a text-based file such as .txt or .md.');
+    return;
+  }
+
+  try {
+    const text = await readTextFile(file);
+    inputEl.value = text;
+    activeBaseName = sanitizeBaseName(file.name);
+    updateCounts();
+    setStatus(`Loaded ${file.name}.`);
+  } catch (err) {
+    setStatus('Could not read that file as text.');
+  }
+}
+
+/** @param {string} ext */
+function saveOutput(ext) {
+  const blob = new Blob([outputEl.value], {
+    type: ext === '.md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${activeBaseName}${ext}`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  setStatus(`Saved ${activeBaseName}${ext}.`);
+}
+
 document.getElementById('btnClearInput')?.addEventListener('click', () => {
   inputEl.value = '';
   inputEl.focus();
   updateCounts();
   setStatus('Input cleared.');
+});
+
+btnUploadFile?.addEventListener('click', () => fileInputEl.click());
+fileInputEl?.addEventListener('change', () => {
+  const file = fileInputEl.files?.[0];
+  if (file) {
+    handleTextUpload(file);
+  }
+  fileInputEl.value = '';
 });
 
 document.getElementById('btnPaste')?.addEventListener('click', async () => {
@@ -470,7 +555,8 @@ document.getElementById('btnCopy')?.addEventListener('click', async () => {
   const ok = await copyText(outputEl.value);
   setStatus(ok ? 'Output copied.' : 'Couldn\u2019t copy automatically — select the output text and copy manually.');
 });
-
+btnSaveTxt?.addEventListener('click', () => saveOutput('.txt'));
+btnSaveMd?.addEventListener('click', () => saveOutput('.md'));
 inputEl.addEventListener('input', updateCounts);
 
 renderStrip();

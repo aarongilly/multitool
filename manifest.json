@@ -1,6 +1,6 @@
 {
-  "name": "JM Tools",
-  "short_name": "JM Tools",
+  "name": "Multitool",
+  "short_name": "Multitool",
   "description": "A suite of self-contained, offline-first utility tools.",
   "start_url": "./index.html",
   "scope": "./",

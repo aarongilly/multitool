@@ -1,12 +1,11 @@
-// @ts-check
-// JM Tools — service worker
+// Multitool — service worker
 // Precaches the hub + every standalone tool file so the installed PWA
 // works fully offline after the first visit.
 //
 // MAINTENANCE: whenever a tool file is added to the suite, add its path
 // to PRECACHE_URLS below AND bump CACHE_NAME so clients fetch fresh copies.
 
-const CACHE_NAME = 'jm-tools-v1';
+const CACHE_NAME = 'multitool-v1';
 
 const PRECACHE_URLS = [
   './',
