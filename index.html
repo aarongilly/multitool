@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!--
+  JM Tools — Hub
+  ──────────────
+  This is the ONLY file in the suite that acts as a PWA shell:
+  it's the one you open in Safari once and "Add to Home Screen".
+
+  Individual tool files (case-transform.html, file-metadata.html, …)
+  stay fully self-contained and double-click-able on their own — they
+  don't reference this page, the manifest, or the service worker at all.
+
+  MAINTENANCE: adding a new tool means two edits, both deliberate:
+    1. Add a <li> tool card below.
+    2. Add its filename to PRECACHE_URLS in sw.js and bump CACHE_NAME.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1ee">
+<title>JM Tools</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="JM Tools">
+
+<style>
+  /* ---- shared brand tokens (copy-pasted verbatim into every tool file) ---- */
+  :root {
+    --paper:      #eef1ee;
+    --surface:    #e2e6e1;
+    --surface-2:  #d6dbd3;
+    --ink:        #1b211d;
+    --ink-dim:    #5c635d;
+    --line:       #b9c0b6;
+    --accent:     #d5591f;
+    --accent-ink: #fff7f1;
+    --teal:       #3f6b66;
+    --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--mono);
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header.suite-header {
+    padding: 0.9rem 1rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin: 0 0 0.15rem;
+  }
+
+  h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  footer {
+    padding: 0.7rem 1rem 1.2rem;
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--ink-dim);
+    border-top: 1px solid var(--line);
+  }
+  /* ---- end shared brand tokens ---- */
+
+  main {
+    flex: 1;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.2rem 1rem;
+  }
+
+  .intro {
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+    margin: 0 0 1.1rem;
+    line-height: 1.5;
+  }
+
+  ul.tool-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .tool-card {
+    display: block;
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 0.1s ease;
+  }
+
+  .tool-card:hover {
+    border-color: var(--teal);
+  }
+
+  .tool-card:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+
+  .tool-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .tool-name .led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: 0 0 auto;
+  }
+
+  .tool-desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+    line-height: 1.4;
+  }
+
+  .install-note {
+    margin-top: 1.4rem;
+    padding: 0.8rem 0.9rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+    line-height: 1.5;
+  }
+
+  .install-note strong {
+    color: var(--ink);
+  }
+
+  #swStatus {
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+    margin-top: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<header class="suite-header">
+  <p class="eyebrow">JM Tools</p>
+  <h1>Utility Suite</h1>
+</header>
+
+<main>
+  <p class="intro">
+    Bite-size, self-contained tools. Each one works fully offline once loaded —
+    no accounts, no server, nothing leaves your device.
+  </p>
+
+  <ul class="tool-list">
+    <li>
+      <a class="tool-card" href="case-transform.html">
+        <span class="tool-name"><span class="led" aria-hidden="true"></span>Case Transform</span>
+        <p class="tool-desc">Convert text between upper, lower, sentence, title case, and a few cleanup operations.</p>
+      </a>
+    </li>
+    <li>
+      <a class="tool-card" href="file-metadata.html">
+        <span class="tool-name"><span class="led" aria-hidden="true"></span>File Metadata</span>
+        <p class="tool-desc">Pick a file and see its name, type, size, and last-modified date — read locally, never uploaded.</p>
+      </a>
+    </li>
+  </ul>
+
+  <p class="install-note">
+    <strong>On iPhone:</strong> open this page in Safari, tap Share, then
+    "Add to Home Screen." After that first load, every tool above works
+    with no connection at all.
+  </p>
+  <p id="swStatus"></p>
+</main>
+
+<footer>
+  Runs entirely in this browser. No network requests, no data leaves your device.
+</footer>
+
+<script>
+// @ts-check
+(function registerServiceWorker() {
+  const statusEl = document.getElementById('swStatus');
+  /** @param {string} msg */
+  const setStatus = (msg) => { if (statusEl) statusEl.textContent = msg; };
+
+  // Service workers require a secure context (https, or localhost).
+  // Under file:// this is expected to no-op — that's fine, the hub
+  // still renders and links to the double-click-able tool files.
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+    setStatus('Offline install isn\u2019t available in this context (open the hosted version to install).');
+    return;
+  }
+
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => setStatus('Offline mode ready.'))
+    .catch(() => setStatus('Offline install failed to register.'));
+})();
+</script>
+
+</body>
+</html>

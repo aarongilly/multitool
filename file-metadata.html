@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<!--
+  JM Tools — File Metadata
+  ────────────────────────
+  Fully self-contained: safe to copy this single file anywhere and
+  double-click it. No dependency on index.html, manifest.json, or sw.js.
+
+  Nothing is uploaded anywhere. The File object's metadata (name, size,
+  type, lastModified) is read directly from the browser; the file's
+  bytes never leave the page unless you tap "Compute SHA-256", which
+  still hashes locally via the Web Crypto API and sends nothing out.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1ee">
+<title>File Metadata · JM Tools</title>
+<style>
+  /* ---- shared brand tokens (copy-pasted verbatim into every tool file) ---- */
+  :root {
+    --paper:      #eef1ee;
+    --surface:    #e2e6e1;
+    --surface-2:  #d6dbd3;
+    --ink:        #1b211d;
+    --ink-dim:    #5c635d;
+    --line:       #b9c0b6;
+    --accent:     #d5591f;
+    --accent-ink: #fff7f1;
+    --teal:       #3f6b66;
+    --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--mono);
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header.suite-header {
+    padding: 0.9rem 1rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin: 0 0 0.15rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .eyebrow a {
+    color: var(--ink-dim);
+    text-decoration: none;
+  }
+
+  .eyebrow a:hover { color: var(--teal); }
+
+  h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  footer {
+    padding: 0.7rem 1rem 1.2rem;
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--ink-dim);
+    border-top: 1px solid var(--line);
+  }
+  /* ---- end shared brand tokens ---- */
+
+  main {
+    flex: 1;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+
+  .dropzone {
+    border: 1.5px dashed var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.1s ease, background 0.1s ease;
+  }
+
+  .dropzone.is-dragover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  .dropzone:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+
+  .dropzone-label {
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+  }
+
+  .dropzone-label strong {
+    color: var(--ink);
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .result {
+    margin-top: 1rem;
+  }
+
+  .result[hidden] { display: none; }
+
+  .preview {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.8rem;
+  }
+
+  .preview img {
+    max-width: 100%;
+    max-height: 220px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  table.meta {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  table.meta tr:not(:last-child) td,
+  table.meta tr:not(:last-child) th {
+    border-bottom: 1px solid var(--line);
+  }
+
+  table.meta th {
+    text-align: left;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    color: var(--ink-dim);
+    padding: 0.6rem 0.8rem;
+    width: 40%;
+    vertical-align: top;
+  }
+
+  table.meta td {
+    padding: 0.6rem 0.8rem;
+    word-break: break-word;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+    flex-wrap: wrap;
+  }
+
+  button.util {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  button.util:hover { border-color: var(--teal); }
+  button.util:disabled { opacity: 0.5; cursor: default; }
+
+  button.util.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  button.util:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+  .status {
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+    min-height: 1.1em;
+    margin-top: 0.5rem;
+  }
+
+  .hash-value {
+    font-size: 0.78rem;
+    word-break: break-all;
+    background: #fff;
+  }
+</style>
+</head>
+<body>
+
+<header class="suite-header">
+  <p class="eyebrow"><span>JM Tools</span> <a href="index.html">&larr; All tools</a></p>
+  <h1>File Metadata</h1>
+</header>
+
+<main>
+  <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a file">
+    <p class="dropzone-label"><strong>Tap to choose a file</strong><br>or drag one here</p>
+    <input type="file" id="fileInput">
+  </div>
+
+  <section class="result" id="result" hidden>
+    <div class="preview" id="preview" hidden></div>
+
+    <table class="meta">
+      <tr><th>Name</th><td id="metaName"></td></tr>
+      <tr><th>Type</th><td id="metaType"></td></tr>
+      <tr><th>Size</th><td id="metaSize"></td></tr>
+      <tr><th>Last modified</th><td id="metaModified"></td></tr>
+      <tr><th>SHA-256</th><td id="metaHash" class="hash-value">—</td></tr>
+    </table>
+
+    <div class="toolbar">
+      <button class="util primary" id="btnHash" type="button">Compute SHA-256</button>
+      <button class="util" id="btnCopyHash" type="button" disabled>Copy hash</button>
+      <button class="util" id="btnReset" type="button">Choose another file</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<footer>
+  Runs entirely in this file. Nothing is uploaded — metadata is read locally in your browser.
+</footer>
+
+<script>
+// @ts-check
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = /** @type {HTMLInputElement} */ (document.getElementById('fileInput'));
+const resultEl = document.getElementById('result');
+const previewEl = document.getElementById('preview');
+const statusEl = document.getElementById('status');
+
+const metaName = document.getElementById('metaName');
+const metaType = document.getElementById('metaType');
+const metaSize = document.getElementById('metaSize');
+const metaModified = document.getElementById('metaModified');
+const metaHash = document.getElementById('metaHash');
+
+const btnHash = /** @type {HTMLButtonElement} */ (document.getElementById('btnHash'));
+const btnCopyHash = /** @type {HTMLButtonElement} */ (document.getElementById('btnCopyHash'));
+const btnReset = document.getElementById('btnReset');
+
+/** @type {File | null} */
+let currentFile = null;
+let currentHashHex = '';
+let currentObjectUrl = /** @type {string | null} */ (null);
+
+/** @param {string} msg */
+function setStatus(msg) {
+  if (statusEl) statusEl.textContent = msg;
+}
+
+/**
+ * @param {number} bytes
+ * @returns {string}
+ */
+function humanSize(bytes) {
+  if (bytes === 0) return '0 bytes';
+  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / Math.pow(1024, i);
+  const rounded = i === 0 ? value : Math.round(value * 10) / 10;
+  return `${rounded} ${units[i]} (${bytes.toLocaleString()} bytes)`;
+}
+
+/**
+ * @param {number} timestamp
+ * @returns {string}
+ */
+function formatDate(timestamp) {
+  const d = new Date(timestamp);
+  if (isNaN(d.getTime())) return 'Unknown';
+  return d.toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
+}
+
+/** @param {File} file */
+function showFile(file) {
+  currentFile = file;
+  currentHashHex = '';
+  if (metaHash) metaHash.textContent = '—';
+  btnCopyHash.disabled = true;
+  btnHash.disabled = false;
+
+  if (metaName) metaName.textContent = file.name || '(unnamed)';
+  if (metaType) metaType.textContent = file.type || 'Unknown';
+  if (metaSize) metaSize.textContent = humanSize(file.size);
+  if (metaModified) metaModified.textContent = formatDate(file.lastModified);
+
+  if (currentObjectUrl) {
+    URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = null;
+  }
+
+  if (previewEl) {
+    previewEl.hidden = true;
+    previewEl.innerHTML = '';
+    if (file.type.startsWith('image/')) {
+      currentObjectUrl = URL.createObjectURL(file);
+      const img = document.createElement('img');
+      img.src = currentObjectUrl;
+      img.alt = file.name;
+      previewEl.appendChild(img);
+      previewEl.hidden = false;
+    }
+  }
+
+  if (resultEl) resultEl.hidden = false;
+  setStatus('');
+}
+
+/** @param {FileList | null} files */
+function handleFiles(files) {
+  if (!files || files.length === 0) return;
+  showFile(files[0]);
+}
+
+dropzone?.addEventListener('click', () => fileInput.click());
+dropzone?.addEventListener('keydown', (e) => {
+  if (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    fileInput.click();
+  }
+});
+
+fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+['dragover', 'dragenter'].forEach((evt) => {
+  dropzone?.addEventListener(evt, (e) => {
+    e.preventDefault();
+    dropzone.classList.add('is-dragover');
+  });
+});
+
+['dragleave', 'dragend', 'drop'].forEach((evt) => {
+  dropzone?.addEventListener(evt, (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('is-dragover');
+  });
+});
+
+dropzone?.addEventListener('drop', (e) => {
+  const dt = e instanceof DragEvent ? e.dataTransfer : null;
+  if (dt?.files) handleFiles(dt.files);
+});
+
+btnReset?.addEventListener('click', () => {
+  currentFile = null;
+  fileInput.value = '';
+  if (resultEl) resultEl.hidden = true;
+  setStatus('');
+});
+
+btnHash.addEventListener('click', async () => {
+  if (!currentFile) return;
+
+  if (!('crypto' in window) || !window.crypto.subtle) {
+    setStatus('SHA-256 hashing needs the Web Crypto API, which isn\u2019t available in this context (try the hosted version over https).');
+    return;
+  }
+
+  btnHash.disabled = true;
+  setStatus('Hashing\u2026');
+
+  try {
+    const buffer = await currentFile.arrayBuffer();
+    const digest = await window.crypto.subtle.digest('SHA-256', buffer);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    currentHashHex = hex;
+    if (metaHash) metaHash.textContent = hex;
+    btnCopyHash.disabled = false;
+    setStatus('Hash computed.');
+  } catch (err) {
+    setStatus('Couldn\u2019t compute the hash for this file.');
+  } finally {
+    btnHash.disabled = false;
+  }
+});
+
+btnCopyHash.addEventListener('click', async () => {
+  if (!currentHashHex) return;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(currentHashHex);
+      setStatus('Hash copied.');
+      return;
+    } catch (err) { /* fall through */ }
+  }
+  const temp = document.createElement('textarea');
+  temp.value = currentHashHex;
+  temp.style.position = 'fixed';
+  temp.style.opacity = '0';
+  document.body.appendChild(temp);
+  temp.focus();
+  temp.select();
+  try {
+    document.execCommand('copy');
+    setStatus('Hash copied.');
+  } catch (err) {
+    setStatus('Couldn\u2019t copy automatically — select the hash text and copy manually.');
+  }
+  document.body.removeChild(temp);
+});
+</script>
+
+</body>
+</html>
