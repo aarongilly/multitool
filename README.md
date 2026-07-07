@@ -1,4 +1,4 @@
-# JM Tools
+# Multitool
 
 A suite of self-contained, offline-first utility tools. No build step, no
 CDN dependencies, no framework. Each tool is one HTML file you can double-click
